@@ -253,38 +253,16 @@ private lemma row0_eq_g (n : ℕ) : row0 n = g n := by
         rw [hrange, Finset.sum_insert (by simp), h0, zero_add]
       linarith
 
+/-- Partial sums: if `g 0 = f 0` and `g (n + 1) = f (n + 1) + g n`, then `(1 - X) * mk g = mk f`. -/
+private lemma one_sub_X_mul_mk {f g : ℕ → ℤ} (h0 : g 0 = f 0)
+    (hs : ∀ n, g (n + 1) = f (n + 1) + g n) : (1 - X) * mk g = mk f := by
+  ext n
+  cases n <;> simp [sub_mul, coeff_succ_X_mul, h0, hs]
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a110667.main := by
-  have hrow0 : PowerSeries.mk row0 = PowerSeries.mk g := by
-    ext n
-    simp [row0_eq_g n]
-  have hgf0 : (X ^ 2 - X + 1) ^ 2 * PowerSeries.mk row0 = X * (1 - 2 * X) := by
-    rw [hrow0, gf_g]
-  have hrow1 : (1 - X) * PowerSeries.mk row1 = PowerSeries.mk row0 := by
-    ext n
-    cases n with
-    | zero =>
-      simp [row1, row0_zero]
-    | succ n =>
-      rw [sub_mul, one_mul, map_sub, coeff_mk, coeff_mk]
-      have hX : coeff (n + 1) (X * PowerSeries.mk row1) = row1 n := by
-        rw [← pow_one X, coeff_X_pow_mul' (PowerSeries.mk row1) 1 (n + 1), if_pos (by omega), coeff_mk]
-        simp
-      rw [hX, row1]
-      ring
-  have hrow2 : (1 - X) * PowerSeries.mk a = PowerSeries.mk row1 := by
-    ext n
-    cases n with
-    | zero =>
-      simp [a, row1]
-    | succ n =>
-      rw [sub_mul, one_mul, map_sub, coeff_mk, coeff_mk]
-      have hX : coeff (n + 1) (X * PowerSeries.mk a) = a n := by
-        rw [← pow_one X, coeff_X_pow_mul' (PowerSeries.mk a) 1 (n + 1), if_pos (by omega), coeff_mk]
-        simp
-      rw [hX, a]
-      ring
-  calc (X - 1) ^ 2 * (X ^ 2 - X + 1) ^ 2 * PowerSeries.mk a
-      = (X ^ 2 - X + 1) ^ 2 * ((1 - X) * ((1 - X) * PowerSeries.mk a)) := by ring
-    _ = (X ^ 2 - X + 1) ^ 2 * PowerSeries.mk row0 := by rw [hrow2, hrow1]
-    _ = X * (1 - 2 * X) := hgf0
-    _ = -X * (-1 + 2 * X) := by ring
+  rw [show (X - 1) ^ 2 * (X ^ 2 - X + 1) ^ 2 * mk a
+      = (X ^ 2 - X + 1) ^ 2 * ((1 - X) * ((1 - X) * mk a)) by ring,
+    one_sub_X_mul_mk (f := row1) (g := a) rfl fun _ => rfl,
+    one_sub_X_mul_mk (f := row0) (g := row1) (by rw [row0_zero]; rfl) fun _ => rfl,
+    funext row0_eq_g, gf_g]
+  ring
